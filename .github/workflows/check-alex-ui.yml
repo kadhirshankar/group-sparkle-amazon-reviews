@@ -62,14 +62,15 @@ jobs:
         run: |
           python scripts/capture_streamlit_screenshots.py
           python - <<'PY'
-          from playwright.sync_api import sync_playwright
+          from playwright.sync_api import sync_playwright, expect
           with sync_playwright() as pw:
               browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
               page = browser.new_page(viewport={"width":1440,"height":950})
               page.goto("http://127.0.0.1:8501", wait_until="domcontentloaded",timeout=90000)
               page.get_by_text("Amazon Review Sentiment Lab", exact=True).wait_for(timeout=90000)
               page.get_by_role("button", name="Negative", exact=True).click()
-              page.get_by_role("textbox", name="Review text").wait_for(timeout=10000)
+              review_box = page.get_by_role("textbox", name="Review text")
+              expect(review_box).to_have_value("These crackers were stale and tasted awful. I threw the rest away.", timeout=25000)
               page.get_by_role("button", name="Analyze sentiment").click()
               for model_id in ("multinomial_naive_bayes_bow","logistic_regression_tfidf","feedforward_nn_tfidf","distilbert"):
                   page.locator(f".st-key-prediction-{model_id} .sentiment").wait_for(timeout=30000)
