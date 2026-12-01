@@ -101,21 +101,22 @@ def train_model(train_data, val_data, hidden1=256, hidden2=64, dropout=0.3, lr=1
     return model, history
 
 
-def save_loss_curves(history, output_dir, name, title):
+def save_loss_curves(history, output_dir, name, title, *, best_epoch=None):
     """Training vs validation loss (left) and validation macro F1 (right), per epoch."""
     df = pd.DataFrame(history)
     df.to_csv(output_dir / f"{name}_history.csv", index=False)
-    best = df.loc[df["val_macro_f1"].idxmax(), "epoch"]
+    if best_epoch is None:
+        best_epoch = df.loc[df["val_macro_f1"].idxmax(), "epoch"]
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.5))
     left.plot(df["epoch"], df["train_loss"], "o-", label="Training loss")
     left.plot(df["epoch"], df["val_loss"], "o-", label="Validation loss")
-    left.set(title="Loss per epoch", xlabel="Epoch", ylabel="Class-weighted cross-entropy")
+    left.set(title="Loss per epoch", xlabel="Epoch", ylabel="Cross-entropy")
     right.plot(df["epoch"], df["val_macro_f1"], "o-", color="tab:green")
     right.set(title="Validation macro F1 per epoch", xlabel="Epoch", ylabel="Macro F1")
     for ax in (left, right):
         ax.set_xticks(df["epoch"])
-        ax.axvline(best, color="gray", linestyle="--", label=f"Kept epoch ({best})")
+        ax.axvline(best_epoch, color="gray", linestyle="--", label=f"Kept epoch ({best_epoch})")
         ax.legend()
     fig.suptitle(title)
     fig.tight_layout()
